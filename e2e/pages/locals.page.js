@@ -140,6 +140,32 @@ export class LocalsPage {
         return await notification.isVisible();
     }
 
+    /**
+     * Verify service provider dashboard by checking the heading
+     * @param {string} dashboardName - The name of the dashboard heading (e.g., 'Local Amenity Dashboard', 'Local Attraction Dashboard')
+     * @returns {Promise<boolean>} - Returns true if heading is visible
+     */
+    async verifyServiceProviderProfile(dashboardName) {
+        const heading = this.page.getByRole('heading', { name: dashboardName });
+        await heading.waitFor({ state: 'visible', timeout: 10000 });
+        return await heading.isVisible();
+    }
+
+    /**
+     * Take a screenshot and save with custom filename
+     * @param {string} filename - Screenshot filename (e.g., 'SP_[A]_01_signup_success.png')
+     * @param {object} options - Optional screenshot options (fullPage, etc.)
+     */
+    async takeScreenshot(filename, options = {}) {
+        const screenshotPath = `screenshots/${filename}`;
+        await this.page.screenshot({ 
+            path: screenshotPath,
+            fullPage: options.fullPage || false,
+            ...options
+        });
+        console.log(`📸 Screenshot saved: ${screenshotPath}`);
+    }
+
     async VerifyIfUserIsSignedIn() {
         try {
             const verify = this.page.getByRole(LocalsElements.signOutButton.role, { name: LocalsElements.signOutButton.name });

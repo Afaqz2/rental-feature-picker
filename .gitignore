@@ -6,6 +6,7 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+screenshots/
 
 # Local credentials (do not commit)
 e2e/data/logins.js
