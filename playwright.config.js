@@ -13,7 +13,9 @@ import { defineConfig, devices } from '@playwright/test';
  * @see https://rental-feature-picker.lovable.app/
  */
 export default defineConfig({
-  testDir: './e2e/specs',
+  // Discover specs under both e2e/specs and e2e/Task2
+  testDir: './e2e',
+  testMatch: '**/*.spec.js',
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
@@ -27,7 +29,7 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('')`. */
-    // baseURL: 'http://localhost:3000',
+    baseURL: 'https://rental-feature-picker.lovable.app/',
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
@@ -38,6 +40,21 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+    },
+
+    // Run on real Google Chrome in Incognito/Private mode
+    // Use with: npx playwright test --project=chrome --headed
+    {
+      name: 'chrome',
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'chrome',
+        launchOptions: {
+          // Playwright already creates fresh contexts per test
+          // These flags force Chrome UI to open an Incognito window
+          args: ['--incognito', '--new-window'],
+        },
+      },
     },
 
     // {
