@@ -1,4 +1,5 @@
 // Business Profile Data for Dashboard Forms
+import { logins } from '../data/logins';
 
 export const profiles = {
     // Amenity Profiles
@@ -281,5 +282,22 @@ export const profiles = {
             tourType: 'Nature Tour',
             tourDescription: 'Guided tours through the Everglades with wildlife viewing and educational commentary. Transportation included.'
         }
+    },
+    approvalAddress1: {
+        type: 'approvalAddress',
+        contactInformation: {
+            contactName: 'Ahsan QA',
+            businessName: 'SP Test AH 01 A',
+            firstName: 'Ahsan',
+            lastName: 'QA',
+            phoneNumber: '5555550156',
+            emailAddress: 'AhsanQa+SP1+public@gmail.com',
+            streetAddress: '123 Test Street',
+            city: 'Bishop',
+            state: 'Georgia',
+            zipCode: '30621'
+        },
+        
     }
+
 };

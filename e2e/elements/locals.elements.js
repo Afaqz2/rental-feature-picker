@@ -216,5 +216,6 @@ export const LocalsElements = {
     deliveryAreasDescriptionField: { role: 'textbox', name: 'Delivery Areas Description' },
     deliverySchedulingNotesField: { role: 'textbox', name: 'Delivery Scheduling Notes' },
 
- 
+    firstNameField: { role: 'textbox', name: 'First Name *' },
+    lastNameField: { role: 'textbox', name: 'Last Name *' },
 };
