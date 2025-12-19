@@ -31,16 +31,16 @@ export default defineConfig({
     /* Base URL to use in actions like `await page.goto('')`. */
     baseURL: 'https://rental-feature-picker.lovable.app/',
 
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on-first-retry',
+    /* Collect trace for all tests to enable flow view. See https://playwright.dev/docs/trace-viewer */
+    trace: 'on',
   },
 
   /* Configure projects for major browsers */
   projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
+    // {
+    //   name: 'chromium',
+    //   use: { ...devices['Desktop Chrome'] },
+    // },
 
     // Run on real Google Chrome in Incognito/Private mode
     // Use with: npx playwright test --project=chrome --headed

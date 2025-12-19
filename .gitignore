@@ -8,4 +8,4 @@ node_modules/
 /playwright/.auth/
 
 # Local credentials (do not commit)
-e2e/data/logins.js
+# e2e/data/logins.js

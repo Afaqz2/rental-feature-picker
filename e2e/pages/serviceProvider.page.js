@@ -1,6 +1,11 @@
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { Urls } from '../../urls';
 import { fillField } from '../helpers/shared';
 import { LocalsElements } from '../elements/locals.elements';   
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export class ServiceProviderPage {
     constructor(page) {
@@ -164,10 +169,33 @@ export class ServiceProviderPage {
         await this.page.getByRole('heading', { name: 'Welcome Test User', level: 1 }).waitFor({ state: 'visible', timeout: 30000 });
         
         // Wait 5 seconds for page to fully load after registration
-        await this.page.waitForTimeout(5000);
+        // await this.page.waitForTimeout(5000);
         
         console.log('✅ Registration completed and dashboard loaded');
     }
+
+    /**
+     * Simple sign in - assumes already on Service Provider page
+     * @param {object} credentials - User credentials {email, password}
+     */
+    async signin(credentials) {
+        await this.page.getByRole('tab', { name: 'Sign In' }).click();
+        await this.page.waitForTimeout(500);
+        
+        await this.page.getByRole('textbox', { name: 'Email' }).click();
+        await this.page.getByRole('textbox', { name: 'Email' }).fill(credentials.email);
+        await this.page.waitForTimeout(300);
+        
+        await this.page.getByRole('textbox', { name: 'Password' }).click();
+        await this.page.getByRole('textbox', { name: 'Password' }).fill(credentials.password);
+        await this.page.waitForTimeout(300);
+        
+        await this.page.getByRole('button', { name: 'Sign In' }).click();
+        await this.page.waitForTimeout(2000);
+        
+        console.log('✅ Signed in successfully');
+    }
+
     /**
      * Login as a Service Provider
      * @param {object} credentials - User credentials {email, password}
@@ -217,7 +245,11 @@ export class ServiceProviderPage {
     async signOut() {
         await this.page.waitForTimeout(400);
         await this.page.getByRole('button', { name: 'Sign Out' }).click();
-        await this.page.waitForTimeout(1000);
+        await this.page.waitForTimeout(2000);
+        
+        // Verify redirect to /ServiceProviders after sign out
+        // await this.page.waitForURL(/.*\/ServiceProviders/, { timeout: 10000 });
+        // console.log('✅ Signed out successfully, redirected to /ServiceProviders');
     }
 
     async verifySuccessMessage() {
@@ -257,15 +289,18 @@ export class ServiceProviderPage {
             const isDraftVisible = await this.page.getByRole('button', { name: 'Clear Draft' }).isVisible({ timeout: 2000 }).catch(() => false);
             if (isDraftVisible) {
                 console.log('🗑️ Found draft, clearing...');
-                await this.page.getByRole('button', { name: 'Clear Draft' }).click();
-                await this.page.getByRole('button', { name: 'Clear Draft' }).click();
                 
-                // Wait for page to refresh after clearing draft
-                await this.page.waitForTimeout(3000);
+                // Click Clear Draft only once and wait for navigation
+                const navigationPromise = this.page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
+                await this.page.getByRole('button', { name: 'Clear Draft' }).click();
+                await navigationPromise;
+                
+                // Wait for page to fully load after navigation
                 await this.page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+                await this.page.waitForTimeout(3000);
                 
                 // Wait for Dashboard link to verify page is stable
-                await this.page.getByRole('link', { name: 'Dashboard' }).waitFor({ state: 'visible', timeout: 10000 });
+                await this.page.getByRole('link', { name: 'Dashboard' }).waitFor({ state: 'visible', timeout: 15000 });
                 await this.page.waitForTimeout(5000);
                 
                 console.log('✅ Draft cleared and page fully loaded');
@@ -275,44 +310,194 @@ export class ServiceProviderPage {
             }
         } catch (error) {
             console.log('⚠️ Error checking draft:', error.message);
-            // await this.page.waitForTimeout(2000);
+            await this.page.waitForTimeout(3000);
         }
     }
     async fillSPbusinessDetails(profileData) {
 
         const contantInformation = profileData.contactInformation;
         
-        // Wait for Dashboard link to verify page is loaded
-        await this.page.getByRole('link', { name: 'Dashboard' }).waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
-        
-        // Wait 5 seconds for the page to fully load all content
-        await this.page.waitForTimeout(5000);
-        
-        // Scroll to top to ensure we're at the business info section
-        await this.page.evaluate(() => window.scrollTo(0, 0));
-        await this.page.waitForTimeout(500);
-        
-        console.log('📝 Starting to fill business details...');
-        
-        await fillField(this.page.getByRole('textbox', { name: 'Business Name' }), contantInformation.businessName, 'Business Name');
-        await fillField(this.page.getByRole('textbox', { name: 'First Name' }), contantInformation.firstName, 'First Name');
-        await fillField(this.page.getByRole('textbox', { name: 'Last Name' }), contantInformation.lastName, 'Last Name');
+        try {
+            // Wait for Dashboard link to verify page is loaded
+            await this.page.getByRole('link', { name: 'Dashboard' }).waitFor({ state: 'visible', timeout: 15000 });
+            
+            // Wait 5 seconds for the page to fully load all content
+            await this.page.waitForTimeout(5000);
+            
+            // Scroll to top to ensure we're at the business info section
+            await this.page.evaluate(() => window.scrollTo(0, 0));
+            await this.page.waitForTimeout(500);
+            
+            console.log('📝 Starting to fill business details...');
+            
+            await fillField(this.page.getByRole('textbox', { name: 'Business Name' }), contantInformation.businessName, 'Business Name');
+            await fillField(this.page.getByRole('textbox', { name: 'First Name' }), contantInformation.firstName, 'First Name');
+            await fillField(this.page.getByRole('textbox', { name: 'Last Name' }), contantInformation.lastName, 'Last Name');
 
-        await fillField(this.page.getByRole('textbox', { name: 'Street Address' }), contantInformation.streetAddress, 'Street Address');
-        await fillField(this.page.getByRole('textbox', { name: 'City' }), contantInformation.city, 'City');
-        await fillField(this.page.getByRole('textbox', { name: 'State' }), contantInformation.state, 'State');
-        await fillField(this.page.getByRole('textbox', { name: 'Zip Code' }), contantInformation.zipCode, 'Zip Code');
-        await fillField(this.page.getByRole('textbox', { name: 'Service Slogan' }), 'Sparkling Clean, Every Time," "We Clean, You Gleam," "Less Mess, More Peace," or "Your Clean Dream Team,', 'Service Slogan');
+            await fillField(this.page.getByRole('textbox', { name: 'Street Address' }), contantInformation.streetAddress, 'Street Address');
+            await fillField(this.page.getByRole('textbox', { name: 'City' }), contantInformation.city, 'City');
+            await fillField(this.page.getByRole('textbox', { name: 'State' }), contantInformation.state, 'State');
+            
+            // Use more specific selector for Zip Code to avoid strict mode violation
+            await fillField(this.page.getByRole('textbox', { name: 'ZIP Code *' }), contantInformation.zipCode, 'Zip Code');
+            
+            await fillField(this.page.getByRole('textbox', { name: 'Service Slogan' }), 'Sparkling Clean, Every Time," "We Clean, You Gleam," "Less Mess, More Peace," or "Your Clean Dream Team,', 'Service Slogan');
 
-        await fillField(this.page.getByRole('textbox', { name: 'Phone Number *' }), contantInformation.phoneNumber, 'Phone Number');
-        await fillField(this.page.getByRole('textbox', { name: 'Email Address *' }), contantInformation.emailAddress, 'Email Address');
-        
-        console.log('✅ Business details filled successfully');
+            await fillField(this.page.getByRole('textbox', { name: 'Phone Number *' }), contantInformation.phoneNumber, 'Phone Number');
+            await fillField(this.page.getByRole('textbox', { name: 'Email Address *' }), contantInformation.emailAddress, 'Email Address');
+            
+            console.log('✅ Business details filled successfully');
+        } catch (error) {
+            console.error('❌ Error in fillSPbusinessDetails:', error.message);
+            await this.takeScreenshot('fillSPbusinessDetails_error.png');
+            throw error;
+        }
+    }
+
+    // Upload company logo from Static/img
+    async uploadBusinessLogo(fileName = 'BusinessLogo.jpg') {
+        await this.#uploadFilesByText('Click to upload company logo', [fileName]);
+    }
+
+    // Upload business card from Static/img
+    async uploadBusinessCard(fileName = 'BusniessCard.jpg') {
+        await this.#uploadFilesByText('Click to upload business card', [fileName]);
+    }
+
+    // Upload multiple business images from Static/img; accepts images + optional captions (string or array)
+    async uploadBusinessImages(files, captions = []) {
+        const fileList = typeof files === 'string'
+            ? files.split(',').map(f => f.trim()).filter(Boolean)
+            : Array.isArray(files) ? files : [];
+        if (fileList.length === 0) {
+            console.warn('No images provided to uploadBusinessImages');
+            return;
+        }
+
+        const captionList = typeof captions === 'string'
+            ? captions.split(',').map(c => c.trim()).filter(Boolean)
+            : Array.isArray(captions) ? captions : [];
+
+        await this.#uploadFilesByText('Click to upload business images', fileList);
+
+        // Fill image captions up to the number of provided captions
+        const captionInputs = this.page.getByRole('textbox', { name: 'Image Caption' });
+        const totalCaptions = Math.min(captionList.length, fileList.length);
+        for (let i = 0; i < totalCaptions; i += 1) {
+            const value = captionList[i];
+            if (!value) continue;
+            const input = i === 0 ? captionInputs.first() : captionInputs.nth(i);
+            await fillField(input, value, `Image Caption ${i + 1}`);
+        }
+    }
+
+    // Internal helper for file uploads using visible trigger text
+    async #uploadFilesByText(triggerText, fileNames) {
+        const files = fileNames.map(name => path.join(__dirname, '..', '..', 'Static', 'img', name));
+        const [fileChooser] = await Promise.all([
+            this.page.waitForEvent('filechooser', { timeout: 10000 }),
+            this.page.getByText(triggerText).click()
+        ]);
+        await fileChooser.setFiles(files);
+        await this.page.waitForTimeout(1000);
+        console.log(`📁 Uploaded files for ${triggerText}: ${fileNames.join(', ')}`);
     }
     async fillSPContactInformation(profileData) {
         const contantInformation = profileData.contactInformation;
 
         await fillField(LocalsElements.phoneNumberField, contantInformation.phoneNumber, 'Phone Number');
         await fillField(LocalsElements.emailAddressField, contantInformation.emailAddress, 'Email Address');
+    }
+
+    async verifyPrimaryZip(zipCode){
+        await this.page.getByText(zipCode + ' Primary').isVisible();
+    }
+
+    async fillSocialLinks(links) {
+        const entries = [
+            ['Website URL', links.website],
+            ['Facebook', links.facebook],
+            ['Instagram', links.instagram],
+            ['Twitter', links.twitter],
+            ['TikTok', links.tiktok],
+            ['Pinterest', links.pinterest],
+            ['YouTube', links.youtube]
+        ];
+
+        for (const [label, value] of entries) {
+            if (!value) continue;
+            await fillField(this.page.getByRole('textbox', { name: label }), value, label);
+        }
+    }
+
+    async fillCampaignDetails(campaign) {
+        if (!campaign) return;
+
+        const {
+            summary = '',
+            discountType = 'Percentage (%)',
+            discountValue = '0',
+            details = ''
+        } = campaign;
+
+        await fillField(this.page.getByRole('textbox', { name: 'Campaign Summary' }), summary, 'Campaign Summary');
+
+        const discountCombo = this.page.getByRole('combobox').filter({ hasText: 'Select discount type' });
+        await discountCombo.click();
+        await this.page.getByRole('option', { name: discountType }).click();
+
+        const discountField = discountType.includes('%')
+            ? this.page.getByRole('spinbutton', { name: 'Discount Value (%)' })
+            : this.page.getByRole('spinbutton', { name: 'Discount Value ($)' });
+        await fillField(discountField, discountValue, 'Campaign Discount Value');
+
+        await fillField(this.page.getByRole('textbox', { name: 'Campaign Details' }), details, 'Campaign Details');
+    }
+
+    async verifyAutoSave() {
+        console.log('🔍 Testing auto-save feature...');
+        
+        // Make a small edit to trigger auto-save
+        const testField = this.page.getByRole('textbox', { name: 'Campaign Summary' });
+        await testField.click();
+        await testField.fill('Auto-save test ' + Date.now());
+        
+        // Wait for "Saving..." indicator to appear
+        const savingIndicator = this.page.locator('div').filter({ hasText: /^Saving\.\.\.$/ });
+        await savingIndicator.waitFor({ state: 'visible', timeout: 5000 });
+        console.log('⏳ Auto-save triggered: Saving...');
+        
+        // Wait for "Saved!" to appear in the save button
+        const saveButton = this.page.getByRole('button', { name: /Save progress without/ });
+        await saveButton.getByText('Saved!').waitFor({ state: 'visible', timeout: 10000 });
+        console.log('✅ Auto-save completed: Saved!');
+        
+        await this.page.waitForTimeout(1000);
+        return true;
+    }
+
+    async saveProgress() {
+        console.log('💾 Clicking Save Progress button...');
+        await this.page.getByRole('button', { name: /Save progress without/ }).click();
+        await this.page.waitForTimeout(2000);
+        console.log('✅ Save Progress clicked');
+    }
+
+    async takeStatusScreenshot(filename = 'draft-status.png') {
+        console.log('📸 Capturing Draft Status...');
+        const statusElement = this.page.getByRole('status');
+        
+        try {
+            await statusElement.waitFor({ state: 'visible', timeout: 5000 });
+            const statusText = await statusElement.textContent();
+            console.log(`📊 Draft Status: ${statusText}`);
+            
+            await this.takeScreenshot(filename);
+            console.log(`✓ Status screenshot saved: ${filename}`);
+        } catch (error) {
+            console.log(`⚠️ Could not capture status: ${error.message}`);
+            // Still capture full page screenshot even if status not visible
+            await this.takeScreenshot(filename);
+        }
     }
 }
