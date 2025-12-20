@@ -12,6 +12,16 @@ export const logins = {
         password: "TestSP2025!!",
         verificationCode: "123456"
     },
+    approvalCreds2: {
+        email: "qa_tester+SP15@outlook.com",
+        password: "TestSP2025!!",
+        verificationCode: "123456"
+    },
+    rejectionCreds2: {
+        email: "qa_tester+SP15+RejectMe@outlook.com",
+        password: "TestSP2025!!",
+        verificationCode: "123456"
+    },
 
     // Amenities
     amenity1: {

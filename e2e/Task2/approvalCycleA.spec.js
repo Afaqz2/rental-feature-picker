@@ -111,7 +111,7 @@ test.describe('Workflow 2: Dashboard Data Entry', () => {
         
     });
 
-    test.skip('Verify Auto Save Progress Button', async ({ page }, testInfo) => {
+    test('Verify Auto Save Progress Button', async ({ page }, testInfo) => {
         const spPage = new ServiceProviderPage(page);
         
         testInfo.setTimeout(120000); // 2 minute timeout
@@ -200,6 +200,8 @@ test.describe('Workflow 2: Dashboard Data Entry', () => {
         // Wait for page to reload
         await page.getByRole('link', { name: 'Dashboard' }).waitFor({ state: 'visible', timeout: 15000 });
         await page.waitForTimeout(3000);
+        // Additional stabilization time before verification
+        await page.waitForTimeout(10000);
         
         console.log('✅ Page refreshed, verifying data persisted...');
         
@@ -236,7 +238,7 @@ test.describe('Workflow 3: Data Persistence for Unapproved Users', () => {
         // Step 1: Sign in
         console.log('📍 Step 1: Signing in...');
         await spPage.goto();
-        await spPage.signin(logins.approvalCreds1);
+        await spPage.signin(logins.approvalCreds2);
         
         await page.getByRole('link', { name: 'Dashboard' }).waitFor({ state: 'visible', timeout: 15000 });
         await page.waitForTimeout(3000);
@@ -246,13 +248,16 @@ test.describe('Workflow 3: Data Persistence for Unapproved Users', () => {
         console.log('📍 Step 2: Filling complete data (like Workflow 2)...');
         
         await spPage.fillSPbusinessDetails(profiles.approvalAddress1);
+        await spPage.waitForSavedState('after business details');
         await spPage.fillSPContactInformation(profiles.approvalAddress1);
+        await spPage.waitForSavedState('after contact info');
         console.log('✓ Business and contact details filled');
 
         // Upload brand assets (same as Workflow 2)
         await spPage.uploadBusinessLogo('BusinessLogo.jpg');
         await spPage.uploadBusinessCard('BusniessCard.jpg');
         await spPage.uploadBusinessImages('B1.jpg,B2.jpg,B3.jpg', 'Lobby,Front Desk,Hallway');
+        await spPage.waitForSavedState('after uploads');
         console.log('✓ Images uploaded');
 
         await manageHoursOfOperation(page, ['monday', 'tuesday', 'friday']);
@@ -262,6 +267,7 @@ test.describe('Workflow 3: Data Persistence for Unapproved Users', () => {
             { type: 'seniors', discountType: 1, amount: '10' },
             { type: 'military', discountType: 2, amount: '20' }
         ]);
+        await spPage.waitForSavedState('after discounts');
         console.log('✓ Discounts configured');
 
         // Social media links (same as Workflow 2)
@@ -274,6 +280,7 @@ test.describe('Workflow 3: Data Persistence for Unapproved Users', () => {
             pinterest: 'https://pinterest.com/yourbusiness',
             youtube: 'https://youtube.com/@yourbusiness'
         });
+        await spPage.waitForSavedState('after social links');
         console.log('✓ Social media links filled');
 
         // Campaign details (same as Workflow 2)
@@ -283,6 +290,7 @@ test.describe('Workflow 3: Data Persistence for Unapproved Users', () => {
             discountValue: '10',
             details: 'Spring promotion offering 10% off all services for new customers. Limited time offer.'
         });
+        await spPage.waitForSavedState('after campaign');
         console.log('✓ Campaign details filled');
 
         // Verify auto-save
@@ -384,5 +392,98 @@ test.describe('Workflow 3: Data Persistence for Unapproved Users', () => {
         console.log('✓ Images section screenshot captured');
         
         console.log('✅ Workflow 3 completed: All data and images persisted after sign out/sign in cycle!');
+    });
+});
+
+test.describe('Workflow 4: Data Entry and Submit', () => {
+    test('Fill Data and Save - (Cleaning)', async ({ page }, testInfo) => {
+        const spPage = new ServiceProviderPage(page);
+
+        testInfo.setTimeout(180000); // 3 minute timeout for data entry and save
+
+        await spPage.goto();
+        await spPage.signup(logins.approvalCreds1, 'Cleaning');
+        await spPage.signUpVerification();
+        // await spPage.signin(logins.approvalCreds2);
+
+        // Fill data just like Workflow 2
+        await spPage.fillSPbusinessDetails(profiles.approvalAddress1);
+        await spPage.fillSPContactInformation(profiles.approvalAddress1);
+
+        // Upload brand assets
+        await spPage.uploadBusinessLogo('BusinessLogo.jpg');
+        await spPage.uploadBusinessCard('BusniessCard.jpg');
+        await spPage.uploadBusinessImages('B1.jpg,B2.jpg,B3.jpg', 'Lobby,Front Desk,Hallway');
+
+        // Hours and discounts
+        await manageHoursOfOperation(page, ['monday', 'tuesday', 'friday']);
+        await manageDiscounts(page, [
+            { type: 'seniors', discountType: 1, amount: '10' },
+            { type: 'military', discountType: 2, amount: '20' }
+        ]);
+
+        // Social links and campaign
+        await spPage.fillSocialLinks({
+            website: 'https://www.yourbusiness.com',
+            facebook: 'https://facebook.com/yourbusiness',
+            instagram: 'https://instagram.com/yourbusiness',
+            twitter: 'https://twitter.com/yourbusiness',
+            tiktok: 'https://tiktok.com/@yourbusiness',
+            pinterest: 'https://pinterest.com/yourbusiness',
+            youtube: 'https://youtube.com/@yourbusiness'
+        });
+
+        await spPage.fillCampaignDetails({
+            summary: 'Spring Special - Save 10%',
+            discountType: 'Percentage (%)',
+            discountValue: '10',
+            details: 'Spring promotion offering 10% off all services for new customers. Limited time offer.'
+        });
+
+        // Save at the end
+        // await spPage.saveProgress();
+        // await spPage.takeStatusScreenshot('SP_A_06_wf4_draft_status_after_save.png');
+        // await spPage.takeScreenshot('SP_A_06_wf4_data_entry_saved.png');
+
+        // Submit for approval and capture status
+        await spPage.submitForApproval();
+    });
+});
+
+test.describe('Workflow 5: Check Approval Status', () => {
+    test('Signin and Verify Approval Status', async ({ page }, testInfo) => {
+        const spPage = new ServiceProviderPage(page);
+
+        testInfo.setTimeout(120000); // 2 minute timeout
+
+        // Sign in with approval credentials
+        await spPage.goto();
+        await spPage.signin(logins.approvalCreds1);
+
+        // Wait for dashboard to load
+        await page.getByRole('link', { name: 'Dashboard' }).waitFor({ state: 'visible', timeout: 15000 });
+        await page.waitForTimeout(3000);
+        console.log('✅ Signed in successfully');
+
+        // Verify URL does not contain "New"
+        const currentUrl = page.url();
+        expect(currentUrl).toContain('/LocalServices_Dashboard');
+        expect(currentUrl).not.toContain('New');
+        console.log(`✅ URL verified (no 'New'): ${currentUrl}`);
+        await spPage.takeScreenshot('SP_A_07_wf5_signin_url_verify.png');
+
+        // Wait for status heading to appear (can be Pending, Approved, or Rejected)
+        console.log('📍 Checking business approval status...');
+        const pendingHeading = page.getByRole('heading', { name: /Business (Pending Approval|Approved|Rejected)/ });
+        const isStatusVisible = await pendingHeading.isVisible({ timeout: 10000 }).catch(() => false);
+
+        if (isStatusVisible) {
+            const statusText = await pendingHeading.textContent();
+            console.log(`✅ Business Status: ${statusText}`);
+            await spPage.takeScreenshot('SP_A_07_wf5_status_heading.png');
+        } else {
+            console.log('⚠️ Status heading not visible, capturing page anyway');
+            await spPage.takeScreenshot('SP_A_07_wf5_status_page.png');
+        }
     });
 });

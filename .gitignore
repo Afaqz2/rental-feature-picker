@@ -9,3 +9,4 @@ node_modules/
 
 # Local credentials (do not commit)
 # e2e/data/logins.js
+/screenshots/

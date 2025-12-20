@@ -291,7 +291,23 @@ export const profiles = {
             firstName: 'Ahsan',
             lastName: 'QA',
             phoneNumber: '5555550156',
-            emailAddress: 'AhsanQa+SP1+public@gmail.com',
+            emailAddress: logins.approvalCreds1.email,
+            streetAddress: '123 Test Street',
+            city: 'Bishop',
+            state: 'Georgia',
+            zipCode: '30621'
+        },
+        
+    },
+    rejectionAddress1: {
+        type: 'rejectionAddress',
+        contactInformation: {
+            contactName: 'Ahsan QA',
+            businessName: 'SP Test AH 01 B',
+            firstName: 'Ahsan',
+            lastName: 'QA',
+            phoneNumber: '5555550156',
+            emailAddress: logins.rejectionCreds1.email,
             streetAddress: '123 Test Street',
             city: 'Bishop',
             state: 'Georgia',

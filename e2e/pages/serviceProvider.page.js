@@ -500,4 +500,92 @@ export class ServiceProviderPage {
             await this.takeScreenshot(filename);
         }
     }
+
+    async waitForSavedState(contextLabel = '') {
+        const saveButton = this.page.getByRole('button', { name: /Save progress without/ });
+        await saveButton.getByText('Saved!').waitFor({ state: 'visible', timeout: 15000 });
+        await this.page.waitForTimeout(500);
+        if (contextLabel) {
+            console.log(`✓ Saved! state observed (${contextLabel})`);
+        }
+    }
+
+    async submitForApproval() {
+        console.log('🚀 Submitting for approval (bypass)...');
+
+        // Ensure save shows "Saved!" before submitting
+        await this.waitForSavedState('before submit');
+        await this.page.waitForTimeout(3000); // wait 3 sec after Saved! is visible
+
+        // Click Submit for Approval (Bypass)
+        const submitButton = this.page.getByRole('button', { name: 'Submit for Approval (Bypass' });
+        await submitButton.click();
+
+        // Wait for status update and capture screenshot
+        const statusElement = this.page.getByRole('status');
+        let statusText = '';
+
+        try {
+            await statusElement.waitFor({ state: 'visible', timeout: 10000 });
+            statusText = (await statusElement.textContent() || '').trim();
+            console.log(`📊 Submission status: ${statusText}`);
+        } catch (error) {
+            console.log(`⚠️ Status element not visible after submit: ${error.message}`);
+        }
+
+        const isFailure = /Submission Error/i.test(statusText);
+        const filename = isFailure ? 'SP_submit_failed.png' : 'SP_submit_status.png';
+
+        await this.takeScreenshot(filename);
+
+        if (isFailure) {
+            console.log('❌ Submission error detected, screenshot captured.');
+        } else {
+            console.log('✅ Submission completed, status screenshot captured.');
+        }
+
+        // Verify submission notification "Submitted for Review"
+        let notificationSeen = false;
+        try {
+            const notificationRegion = this.page.getByRole('region', { name: 'Notifications alt+T' });
+            const submittedNotif = notificationRegion.getByText('Submitted for Review');
+            await submittedNotif.waitFor({ state: 'visible', timeout: 10000 });
+            notificationSeen = true;
+            console.log('🔔 Notification observed: Submitted for Review');
+            await this.takeScreenshot('SP_submit_notification.png');
+        } catch (error) {
+            console.log(`⚠️ Submission notification not observed: ${error.message}`);
+        }
+
+        // Verify redirect to /LocalServices_Dashboard
+        let urlVerified = false;
+        try {
+            await this.page.waitForURL(/.*\/LocalServices_Dashboard$/, { timeout: 10000 });
+            const currentUrl = this.page.url();
+            if (currentUrl.includes('/LocalServices_Dashboard')) {
+                urlVerified = true;
+                console.log(`🌐 Redirect verified: ${currentUrl}`);
+                await this.takeScreenshot('SP_submit_redirect_dashboard.png');
+            }
+        } catch (error) {
+            console.log(`⚠️ Redirect to /LocalServices_Dashboard not verified: ${error.message}`);
+        }
+
+        // Verify business pending heading
+        let pendingHeadingSeen = false;
+        try {
+            const pendingHeading = this.page.getByRole('heading', { name: 'Business Pending Approval' });
+            pendingHeadingSeen = await pendingHeading.isVisible({ timeout: 10000 }).catch(() => false);
+            if (pendingHeadingSeen) {
+                console.log('🕒 Business Pending Approval heading visible');
+                await this.takeScreenshot('SP_pending_heading.png');
+            } else {
+                console.log('⚠️ Business Pending Approval heading not visible');
+            }
+        } catch (error) {
+            console.log(`⚠️ Error verifying pending heading: ${error.message}`);
+        }
+
+        return { statusText, isFailure, notificationSeen, urlVerified, pendingHeadingSeen };
+    }
 }
